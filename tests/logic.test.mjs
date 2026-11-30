@@ -272,3 +272,41 @@ test('trial reminder screen: "Not now" on the reminder question wins', () => {
   assert.equal(L.trialGrantTurnsOnReminder(null, false), false);
   assert.equal(L.trialGrantTurnsOnReminder('false', false), false);
 });
+
+// Portrait sizes in points: screen height, top and bottom safe areas, and the
+// keyboard with the suggestion bar (a multiline note gets one).
+const PHONES = [
+  { name: 'iPhone SE', h: 667, top: 20, bottom: 0, kb: 260 },
+  { name: '6.1 inch', h: 852, top: 59, bottom: 34, kb: 336 },
+  { name: '6.3 inch', h: 874, top: 62, bottom: 34, kb: 336 },
+  { name: '6.9 inch', h: 956, top: 62, bottom: 34, kb: 346 },
+];
+
+test('live session layout: with the note open nothing overlaps at SE, 6.1, 6.3 and 6.9 inch', () => {
+  for (const p of PHONES) {
+    // As measured, and with 30 pt of slack for a taller keyboard (iOS 26, another language).
+    for (const kb of [p.kb, p.kb + 30]) {
+      const l = L.liveNoteLayout(p.h, p.top, kb);
+      assert.ok(l.fits, `${p.name}, keyboard ${kb}: Left and Right get ${l.halvesH} pt, need ${L.HALVES_COMPACT_MIN}`);
+      // Every row stacked from the top ends exactly at the keyboard: none drawn over another.
+      const stack = p.top + L.LIVE_HEADER_H + L.LIVE_NOTE_ROW_H + l.halvesH + L.LIVE_SAVE_BAR_H;
+      assert.equal(stack, p.h - kb, `${p.name} rows end at the keyboard`);
+    }
+  }
+  // Big phones keep the full Left and Right; the SE goes compact.
+  assert.equal(L.liveNoteLayout(667, 20, 260).density, 'compact');
+  assert.equal(L.liveNoteLayout(874, 62, 336).density, 'full');
+  assert.equal(L.liveNoteLayout(956, 62, 346).density, 'full');
+});
+
+test('live session layout: note closed, the big timer has room at every size', () => {
+  for (const p of PHONES) assert.ok(L.liveNormalFits(p.h, p.top, p.bottom), p.name);
+});
+
+test('live session layout: Left and Right density from the height they get', () => {
+  assert.equal(L.halvesDensity(0), 'compact'); // not measured yet
+  assert.equal(L.halvesDensity(L.HALVES_FULL_MIN - 1), 'compact');
+  assert.equal(L.halvesDensity(L.HALVES_FULL_MIN), 'full');
+  // A keyboard taller than the screen can hold is reported, not hidden.
+  assert.equal(L.liveNoteLayout(667, 20, 420).fits, false);
+});
