@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, fonts, Theme } from '../theme';
 import { useApp } from '../state';
@@ -14,7 +14,10 @@ import {
   fmtRelDay,
   fmtTime,
   fmtVol,
+  halvesDensity,
+  HalvesDensity,
   isoFromMs,
+  LIVE_NOTE_ROW_H,
   parseVolume,
   ReminderAnchor,
   startOfDayMs,
@@ -35,6 +38,7 @@ import ThumbBar from '../ui/ThumbBar';
 import { Entry, Nudge, Section, Tabs } from '../ui/List';
 import { PillAction, Press, RoundButton, SheetHeader, TextAction } from '../ui/Press';
 import { success, useRepeat } from '../ui/motion';
+import { useKeyboardShown } from '../ui/keyboard';
 import Icon from '../icons';
 
 /**
@@ -138,7 +142,24 @@ function Live({ onClose, onFix, onSaved }: { onClose: () => void; onFix: () => v
   const [now, setNow] = useState(Date.now());
   const [saving, setSaving] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [halvesH, setHalvesH] = useState(0);
+  const keyboardUp = useKeyboardShown();
   const unit = settings.unit;
+
+  // The note closes with the keyboard, so the screen goes back to normal.
+  const keyboardWasUp = useRef(false);
+  useEffect(() => {
+    if (keyboardUp) keyboardWasUp.current = true;
+    else if (keyboardWasUp.current) {
+      keyboardWasUp.current = false;
+      setNoteOpen(false);
+    }
+  }, [keyboardUp]);
+
+  const toggleNote = () => {
+    if (noteOpen) Keyboard.dismiss();
+    setNoteOpen((v) => !v);
+  };
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -159,6 +180,7 @@ function Live({ onClose, onFix, onSaved }: { onClose: () => void; onFix: () => v
   }
 
   const totalMl = active.leftMl + active.rightMl;
+  const density: HalvesDensity = noteOpen ? halvesDensity(halvesH) : 'full';
 
   const finish = async () => {
     if (saving) return;
@@ -209,40 +231,53 @@ function Live({ onClose, onFix, onSaved }: { onClose: () => void; onFix: () => v
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* With the note open the big timer steps aside: a small clock rides in the header. */}
       <View style={[styles.liveTop, { paddingTop: insets.top + 6 }]}>
         <Press onPress={onClose} hitSlop={12} style={styles.hide} accessibilityRole="button" accessibilityLabel="Hide. The timer keeps running.">
           <Icon name="chevronDown" size={24} color={theme.inkSoft} />
           <Text style={[styles.hideText, { color: theme.inkSoft }]}>Hide</Text>
         </Press>
-        <TextAction theme={theme} label={noteOpen ? 'Done' : active.note ? 'Note' : 'Add a note'} onPress={() => setNoteOpen((v) => !v)} />
+        {noteOpen && (
+          <Figures value={fmtClock(elapsedSec)} size={22} color={theme.ink} maxScale={1.2} label={`Pumping for ${fmtDuration(elapsedSec)}`} />
+        )}
+        <TextAction theme={theme} label={noteOpen ? 'Done' : active.note ? 'Note' : 'Add a note'} onPress={toggleNote} />
       </View>
 
-      <View style={styles.timerWrap}>
-        <Figures value={fmtClock(elapsedSec)} size={92} color={theme.ink} maxScale={1.15} label={`Pumping for ${fmtDuration(elapsedSec)}`} />
-        <Text style={[styles.started, { color: theme.inkSoft }]}>
-          Started {fmtHm(active.startedAt)}. It keeps time with the phone locked.
-        </Text>
-        {noteOpen && (
+      {noteOpen ? (
+        <View style={[styles.noteRow, { backgroundColor: theme.sunk, borderColor: theme.rule }]}>
           <TextInput
             autoFocus
-            style={[styles.note, { color: theme.ink, borderBottomColor: theme.rule }]}
+            style={[styles.noteInput, { color: theme.ink }]}
             value={active.note}
             onChangeText={(note) => updateActive({ note })}
             placeholder="Flange size, slow letdown, power pumping"
             placeholderTextColor={theme.inkFaint}
             multiline
+            maxFontSizeMultiplier={1.3}
             accessibilityLabel="Note"
           />
-        )}
-      </View>
+        </View>
+      ) : (
+        <View style={styles.timerWrap}>
+          <Figures value={fmtClock(elapsedSec)} size={92} color={theme.ink} maxScale={1.15} label={`Pumping for ${fmtDuration(elapsedSec)}`} />
+          <Text style={[styles.started, { color: theme.inkSoft }]}>
+            Started {fmtHm(active.startedAt)}. It keeps time with the phone locked.
+          </Text>
+        </View>
+      )}
 
-      <View style={[styles.halves, { borderTopColor: theme.rule }]}>
+      {/* Note open: Left and Right take what is left above the keyboard, compact when it is short, and never draw outside it. */}
+      <View
+        style={[noteOpen ? styles.halvesSqueezed : styles.halves, { borderTopColor: theme.rule }]}
+        onLayout={(e) => setHalvesH(e.nativeEvent.layout.height)}
+      >
         <SideHalf
           theme={theme}
           side="Left"
           color={theme.left}
           ml={active.leftMl}
           unit={unit}
+          density={density}
           onStep={(d) => updateActive({ leftMl: stepVolume(active.leftMl, d, unit) })}
         />
         <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: theme.rule }} />
@@ -252,11 +287,13 @@ function Live({ onClose, onFix, onSaved }: { onClose: () => void; onFix: () => v
           color={theme.right}
           ml={active.rightMl}
           unit={unit}
+          density={density}
           onStep={(d) => updateActive({ rightMl: stepVolume(active.rightMl, d, unit) })}
         />
       </View>
 
-      <View style={{ paddingBottom: insets.bottom }}>
+      {/* On the keyboard the home bar is covered, so no extra gap under the bar. */}
+      <View style={{ paddingBottom: keyboardUp ? 0 : insets.bottom }}>
         <ThumbBar theme={theme}>
           <Press onPress={discard} hitSlop={8} style={styles.toss} accessibilityRole="button" accessibilityLabel="Toss this session">
             <Text style={[styles.tossText, { color: theme.inkSoft }]}>Toss</Text>
@@ -283,6 +320,7 @@ function SideHalf({
   color,
   ml,
   unit,
+  density = 'full',
   onStep,
 }: {
   theme: Theme;
@@ -290,15 +328,18 @@ function SideHalf({
   color: string;
   ml: number;
   unit: Unit;
+  /** Compact while the note is open and the space is short: smaller numbers, no "tap for" line. */
+  density?: HalvesDensity;
   onStep: (dir: 1 | -1) => void;
 }) {
+  const compact = density === 'compact';
   const add = useRepeat(() => onStep(1));
   const sub = useRepeat(() => onStep(-1));
   const step = unit === 'oz' ? '½ oz' : `${volumeStep(unit)} mL`;
   return (
     <Press
       {...add}
-      style={styles.half}
+      style={[styles.half, compact && styles.halfCompact]}
       pressedStyle={{ backgroundColor: theme.sunk }}
       accessibilityRole="adjustable"
       accessibilityLabel={`${side}, ${fmtVol(ml, unit)}`}
@@ -311,10 +352,10 @@ function SideHalf({
         <RoundButton theme={theme} icon="minus" label={`Take ${step} off ${side.toLowerCase()}`} onPress={() => onStep(-1)} repeat={sub} disabled={ml <= 0} />
       </View>
       <View style={styles.halfMid}>
-        <Figures value={volNumber(ml, unit)} size={64} color={ml > 0 ? theme.ink : theme.inkFaint} maxScale={1.2} />
+        <Figures value={volNumber(ml, unit)} size={compact ? 40 : 64} color={ml > 0 ? theme.ink : theme.inkFaint} maxScale={1.2} />
         <Text style={[styles.unit, { color: theme.inkFaint }]}>{unitLabel(unit)}</Text>
       </View>
-      <Text style={[styles.tapHint, { color: theme.inkFaint }]}>tap for +{step}</Text>
+      {!compact && <Text style={[styles.tapHint, { color: theme.inkFaint }]}>tap for +{step}</Text>}
     </Press>
   );
 }
@@ -336,6 +377,8 @@ function PastForm({
   const unit = settings.unit;
   const [form, setForm] = useState<Form | null>(null);
   const [saving, setSaving] = useState(false);
+  const keyboardUp = useKeyboardShown();
+  const scrollRef = useRef<ScrollView>(null);
 
   useEffect(() => {
     (async () => {
@@ -449,7 +492,7 @@ function PastForm({
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <SheetHeader theme={theme} title={title} top={insets.top} left={{ label: 'Cancel', onPress: onClose }} right={{ label: 'Save', onPress: save, strong: true }} />
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
         <Section theme={theme} title="When" first>
           <Nudge theme={theme} label="Day" value={fmtRelDay(day, today)} onStep={(d) => shiftDay(d)} />
           <Nudge
@@ -500,6 +543,8 @@ function PastForm({
             style={[styles.formNote, { color: theme.ink, borderBottomColor: theme.rule }]}
             value={form.note}
             onChangeText={(note) => upd((f) => ({ ...f, note }))}
+            // The note is the last field: bring it up above the keyboard and the save bar.
+            onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 350)}
             placeholder="Flange size, slow letdown, power pumping"
             placeholderTextColor={theme.inkFaint}
             multiline
@@ -513,7 +558,7 @@ function PastForm({
           </View>
         )}
       </ScrollView>
-      <View style={{ paddingBottom: insets.bottom }}>
+      <View style={{ paddingBottom: keyboardUp ? 0 : insets.bottom }}>
         <ThumbBar theme={theme}>
           <View style={{ flex: 1 }}>
             <PillAction theme={theme} tall label={saving ? 'Saving' : 'Save session'} onPress={save} disabled={saving} />
@@ -605,9 +650,13 @@ const styles = StyleSheet.create({
   hideText: { fontSize: 16, fontWeight: '600' },
   timerWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 },
   started: { fontFamily: fonts.soft, fontSize: 17, textAlign: 'center', marginTop: 6, lineHeight: 23 },
-  note: { alignSelf: 'stretch', fontSize: 17, minHeight: 48, borderBottomWidth: StyleSheet.hairlineWidth, marginTop: 18, paddingVertical: 8 },
+  // The note's own row while it is open: shaded, a fixed height, scrolls inside when long.
+  noteRow: { height: LIVE_NOTE_ROW_H, paddingHorizontal: 20, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth },
+  noteInput: { flex: 1, fontSize: 17, lineHeight: 22, padding: 0, textAlignVertical: 'top' },
   halves: { flexDirection: 'row', minHeight: 300, borderTopWidth: StyleSheet.hairlineWidth },
+  halvesSqueezed: { flex: 1, flexDirection: 'row', minHeight: 0, overflow: 'hidden' },
   half: { flex: 1, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 18, justifyContent: 'space-between' },
+  halfCompact: { paddingTop: 8, paddingBottom: 8, justifyContent: 'flex-start', gap: 4 },
   halfTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   side: { fontFamily: fonts.heading, fontSize: 24 },
   halfMid: { alignItems: 'center' },

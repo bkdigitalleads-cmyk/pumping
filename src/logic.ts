@@ -437,6 +437,50 @@ export function trialGrantTurnsOnReminder(storedReminderEnabled: string | null, 
   return granted && storedReminderEnabled == null;
 }
 
+// ---------- live session layout ----------
+
+/**
+ * Row heights on the live session screen, in points, shared by
+ * Session.tsx and the layout test. With the note open (and the keyboard up)
+ * the screen is, top to bottom: the safe area, the header (Hide, a small
+ * clock, Done), the note's own row, Left and Right, and the save bar sitting
+ * on the keyboard. Left and Right get what is left and go compact when it is
+ * short, so no row is ever drawn over another.
+ */
+export const LIVE_HEADER_H = 50; // 6 above a 44 pt row
+export const LIVE_NOTE_ROW_H = 76;
+export const LIVE_SAVE_BAR_H = 87; // 10 + the 66 pt button + 10 + hairline
+/** The big timer and the "Started" line, note closed. */
+export const LIVE_TIMER_BLOCK_H = 165;
+/** Left and Right with the note closed. */
+export const LIVE_HALVES_H = 300;
+/** Left and Right need at least this for the full layout (64 pt numbers, "tap for" line). */
+export const HALVES_FULL_MIN = 200;
+/** ...and at least this for the compact one (40 pt numbers, no "tap for" line). */
+export const HALVES_COMPACT_MIN = 120;
+
+export type HalvesDensity = 'full' | 'compact';
+
+/** Full or compact Left and Right, from the height they get. Unknown (0) counts as compact. */
+export function halvesDensity(height: number): HalvesDensity {
+  return height >= HALVES_FULL_MIN ? 'full' : 'compact';
+}
+
+/**
+ * The live screen with the note open and the keyboard up: the height left
+ * for Left and Right, and whether everything fits without overlapping. The
+ * keyboard covers the home bar, so there is no bottom safe area to add.
+ */
+export function liveNoteLayout(screenH: number, topInset: number, keyboardH: number): { halvesH: number; density: HalvesDensity; fits: boolean } {
+  const halvesH = screenH - keyboardH - topInset - LIVE_HEADER_H - LIVE_NOTE_ROW_H - LIVE_SAVE_BAR_H;
+  return { halvesH, density: halvesDensity(halvesH), fits: halvesH >= HALVES_COMPACT_MIN };
+}
+
+/** The live screen as it normally is (note closed, no keyboard): whether the big timer has room. */
+export function liveNormalFits(screenH: number, topInset: number, bottomInset: number): boolean {
+  return screenH - topInset - bottomInset - LIVE_HEADER_H - LIVE_HALVES_H - LIVE_SAVE_BAR_H >= LIVE_TIMER_BLOCK_H;
+}
+
 // ---------- formatting ----------
 
 /** "18 min", "1 h 5 m", "45 sec". */
