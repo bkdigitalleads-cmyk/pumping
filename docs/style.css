@@ -21,4 +21,4 @@ a { color:var(--clay); }
 .faq h3 { margin:22px 0 4px; font-size:18px; }
 .brand img { border-radius:8px; }
 footer { margin-top:56px; padding-top:18px; border-top:1px solid var(--line); color:var(--faint); font-size:14px; }
-footer a { margin-right:14px; }
+footer a { margin-right:14px; white-space:nowrap; display:inline-block; }
