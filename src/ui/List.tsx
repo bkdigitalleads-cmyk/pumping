@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Theme, fonts } from '../theme';
@@ -118,7 +118,9 @@ export function ToggleEntry({
 
 /**
  * A number you nudge: minus, the value, plus. Hold to repeat. With `onTyped`
- * the value can be tapped and typed instead.
+ * the value can be tapped and typed instead: the box opens empty with the old
+ * number in gray, so typing replaces it. With `live` every keystroke counts at
+ * once, for forms whose Save can be tapped with the keyboard still up.
  */
 export function Nudge({
   theme,
@@ -128,6 +130,7 @@ export function Nudge({
   unit,
   onStep,
   onTyped,
+  live = false,
 }: {
   theme: Theme;
   label: string;
@@ -136,12 +139,23 @@ export function Nudge({
   unit?: string;
   onStep: (dir: 1 | -1) => void;
   onTyped?: (text: string) => void;
+  live?: boolean;
 }) {
   const down = useRepeat(() => onStep(-1));
   const up = useRepeat(() => onStep(1));
   const [typing, setTyping] = useState<string | null>(null);
+  // The number before typing: shown in gray, and put back when the box is cleared.
+  const before = useRef('');
+  const open = () => {
+    before.current = value.replace('½', '.5');
+    setTyping('');
+  };
+  const change = (text: string) => {
+    setTyping(text);
+    if (live) onTyped?.(text.trim() === '' ? before.current : text);
+  };
   const commit = () => {
-    if (typing != null) onTyped?.(typing);
+    if (typing) onTyped?.(typing);
     setTyping(null);
   };
   return (
@@ -154,18 +168,19 @@ export function Nudge({
               autoFocus
               style={[styles.nudgeInput, { color: theme.ink, borderBottomColor: theme.accent }]}
               value={typing}
-              onChangeText={setTyping}
+              onChangeText={change}
+              placeholder={before.current}
+              placeholderTextColor={theme.inkFaint}
               onBlur={commit}
               onSubmitEditing={commit}
               keyboardType="decimal-pad"
               returnKeyType="done"
               maxLength={6}
-              selectTextOnFocus
               accessibilityLabel={`Type ${label}`}
             />
           ) : (
             <Press
-              onPress={() => onTyped && setTyping(value.replace('½', '.5'))}
+              onPress={() => onTyped && open()}
               disabled={!onTyped}
               accessibilityRole={onTyped ? 'button' : 'text'}
               accessibilityLabel={`${value} ${unit ?? ''}${onTyped ? ', tap to type' : ''}`}

@@ -379,6 +379,7 @@ function PastForm({
   const [saving, setSaving] = useState(false);
   const keyboardUp = useKeyboardShown();
   const scrollRef = useRef<ScrollView>(null);
+  const noteY = useRef(0);
 
   useEffect(() => {
     (async () => {
@@ -481,6 +482,7 @@ function PastForm({
       label={label}
       value={volNumber(form[key], unit)}
       unit={unitLabel(unit)}
+      live
       onStep={(d) => upd((f) => ({ ...f, [key]: stepVolume(f[key], d, unit) }))}
       onTyped={(t) => {
         const v = parseVolume(t, unit);
@@ -538,13 +540,17 @@ function PastForm({
           {volNudge('rightMl', 'Right')}
         </Section>
 
+        <View onLayout={(e) => (noteY.current = e.nativeEvent.layout.y)} />
         <Section theme={theme} title="Note">
           <TextInput
             style={[styles.formNote, { color: theme.ink, borderBottomColor: theme.rule }]}
             value={form.note}
             onChangeText={(note) => upd((f) => ({ ...f, note }))}
-            // The note is the last field: bring it up above the keyboard and the save bar.
-            onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 350)}
+            // The note is the last field: bring it up above the keyboard and the save bar. A saved session
+            // has Delete under it, and the very end would push the note under the top bar, so its heading goes on top.
+            onFocus={() =>
+              setTimeout(() => (mode === 'edit' ? scrollRef.current?.scrollTo({ y: noteY.current, animated: true }) : scrollRef.current?.scrollToEnd({ animated: true })), 350)
+            }
             placeholder="Flange size, slow letdown, power pumping"
             placeholderTextColor={theme.inkFaint}
             multiline

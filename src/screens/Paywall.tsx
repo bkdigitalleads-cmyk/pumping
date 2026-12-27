@@ -6,7 +6,7 @@ import { useTheme, fonts, radius, Theme } from '../theme';
 import Icon from '../icons';
 import { useApp, Focus, FREE_BAG_LIMIT, FREE_DAYS } from '../state';
 import { getOffering, purchasePackage, restorePurchases, isBillingAvailable } from '../purchases';
-import { getTrialEligibleIds, trialLabel } from '../trial';
+import { getTrialEligibleIds, trialLabel, withTrialWait } from '../trial';
 import { cancelTrialReminder, scheduleTrialReminderIfTrial } from '../reminder';
 import { maybeRequestReview } from '../reviews';
 import { TERMS_URL } from '../links';
@@ -83,7 +83,7 @@ export default function PaywallModal({ privacyUrl, onboarding = false }: { priva
     (async () => {
       const off = await getOffering();
       setOffering(off);
-      setTrialEligible(await getTrialEligibleIds(off?.availablePackages ?? []));
+      setTrialEligible(await withTrialWait(getTrialEligibleIds(off?.availablePackages ?? []), new Set<string>()));
       // During a launch offer the Lifetime price is set to 0 in App Store Connect; then it leads.
       const freeLifetime = off?.lifetime && off.lifetime.product.price === 0 ? off.lifetime : null;
       const fallback = off?.availablePackages?.[0] ?? null;

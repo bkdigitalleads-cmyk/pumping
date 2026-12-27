@@ -158,6 +158,7 @@ export function BagForm({ visible, bagId, onClose }: { visible: boolean; bagId: 
                   label="Amount"
                   value={volNumber(volumeMl, unit)}
                   unit={unitLabel(unit)}
+                  live
                   onStep={(d) => setVolumeMl((v) => stepVolume(v, d, unit))}
                   onTyped={(t) => {
                     const v = parseVolume(t, unit);
