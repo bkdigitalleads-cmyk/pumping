@@ -2,6 +2,9 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-12-27: 1.0.4 build 6 (version 1.0.3 to 1.0.4, ios.buildNumber 5 to 6, on branch claude/typed-amounts, pull request 9, NOT merged). The four fixes below become this version. 1.0.3 (5) is the live version. This build is to be made on Brian's Mac with `eas build --platform ios --local` and Xcode 26.6, the same Xcode Expo's cloud uses, because the month's free cloud builds are used up. It is the first build made that way, so it is also the test of that route. When the branch is merged, the merge commit must carry `[eas skip]` so the cloud does not build the same build number again.
+  - Checked: npx tsc --noEmit clean; npm test 29 pass.
+
 - 2026-12-27: four fixes for the next build (branch claude/typed-amounts, pull request, NOT merged; app.json unchanged at 1.0.3 build 5, so raise the build number before merging; merging starts a build). Why: on Dec 27 the app was run in the iOS simulator on Brian's Mac (a scratch copy built with Xcode 27).
   - A typed amount was lost if Save was tapped while the keyboard was still up. Typing 4 next to Left and tapping "Save session" saved the session without the 4 oz; changing a bag from 4 oz to 6 oz and tapping Save stored 4 oz, and the label line showed the wrong amount. The app only took the number when the box closed, and Save did not wait for that. Now the session and bag forms take every keystroke at once (`live` on the amount rows; src/ui/List.tsx, src/screens/Session.tsx, src/screens/Bag.tsx).
   - Typing in an amount box added to the old number: the daily goal 25, then 32 typed, gave 2532. The box now opens empty with the old number in gray, so typing replaces it, and clearing the box puts the old number back (src/ui/List.tsx).
