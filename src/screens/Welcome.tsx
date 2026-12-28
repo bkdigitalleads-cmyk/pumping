@@ -6,7 +6,7 @@ import { useTheme, fonts, Theme } from '../theme';
 import Icon from '../icons';
 import { useApp, SETTING_PREFIX } from '../state';
 import { getOffering } from '../purchases';
-import { getTrialEligibleIds, trialLabel } from '../trial';
+import { getTrialEligibleIds, trialLabel, withTrialWait } from '../trial';
 import { kvGet } from '../db';
 import { requestReminderPermission } from '../reminder';
 import { fromUnit, trialGrantTurnsOnReminder } from '../logic';
@@ -56,7 +56,7 @@ async function loadTrialOffer(): Promise<TrialOffer | null> {
  */
 export function trialOffer(): Promise<TrialOffer | null> {
   if (!offerPromise) offerPromise = loadTrialOffer().catch(() => null);
-  return offerPromise;
+  return withTrialWait(offerPromise, null);
 }
 
 export default function Welcome({ onDone }: { onDone: () => void }) {
