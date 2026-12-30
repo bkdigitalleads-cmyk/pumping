@@ -380,6 +380,7 @@ function PastForm({
   const keyboardUp = useKeyboardShown();
   const scrollRef = useRef<ScrollView>(null);
   const noteY = useRef(0);
+  const amountY = useRef(0);
 
   useEffect(() => {
     (async () => {
@@ -483,6 +484,9 @@ function PastForm({
       value={volNumber(form[key], unit)}
       unit={unitLabel(unit)}
       live
+      // The amounts sit low on the page, where the keyboard and the save bar would cover the box being typed in.
+      // Bring the "How much" heading up under the top bar, so Left and Right both show above them.
+      onOpen={() => setTimeout(() => scrollRef.current?.scrollTo({ y: amountY.current, animated: true }), 350)}
       onStep={(d) => upd((f) => ({ ...f, [key]: stepVolume(f[key], d, unit) }))}
       onTyped={(t) => {
         const v = parseVolume(t, unit);
@@ -535,6 +539,7 @@ function PastForm({
           )}
         </Section>
 
+        <View onLayout={(e) => (amountY.current = e.nativeEvent.layout.y)} />
         <Section theme={theme} title="How much" note={`Total ${fmtVol(form.leftMl + form.rightMl, unit)}`}>
           {volNudge('leftMl', 'Left')}
           {volNudge('rightMl', 'Right')}

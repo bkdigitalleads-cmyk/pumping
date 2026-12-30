@@ -130,6 +130,7 @@ export function Nudge({
   unit,
   onStep,
   onTyped,
+  onOpen,
   live = false,
 }: {
   theme: Theme;
@@ -139,6 +140,8 @@ export function Nudge({
   unit?: string;
   onStep: (dir: 1 | -1) => void;
   onTyped?: (text: string) => void;
+  /** Called when the number is tapped and its box opens, so a page can bring the box into view. */
+  onOpen?: () => void;
   live?: boolean;
 }) {
   const down = useRepeat(() => onStep(-1));
@@ -149,6 +152,7 @@ export function Nudge({
   const open = () => {
     before.current = value.replace('½', '.5');
     setTyping('');
+    onOpen?.();
   };
   const change = (text: string) => {
     setTyping(text);
