@@ -22,6 +22,14 @@ test('editing a saved session: the note goes under the top bar heading, not to t
   assert.match(s, /mode === 'edit' \? scrollRef\.current\?\.scrollTo\(\{ y: noteY\.current, animated: true \}\) : scrollRef\.current\?\.scrollToEnd\(\{ animated: true \}\)/);
 });
 
+test('past and saved sessions: opening an amount box brings "How much" up above the keyboard and the save bar', () => {
+  const list = read('src/ui/List.tsx');
+  assert.match(list, /setTyping\(''\);\s*onOpen\?\.\(\);/);
+  const s = read('src/screens/Session.tsx');
+  assert.match(s, /<View onLayout=\{\(e\) => \(amountY\.current = e\.nativeEvent\.layout\.y\)\} \/>\s*<Section theme=\{theme\} title="How much"/);
+  assert.match(s, /onOpen=\{\(\) => setTimeout\(\(\) => scrollRef\.current\?\.scrollTo\(\{ y: amountY\.current, animated: true \}\), 350\)\}/);
+});
+
 test('trial wait: the App Store answer about a free trial has a time limit on both screens that ask', () => {
   const trial = read('src/trial.ts');
   assert.match(trial, /const TRIAL_WAIT_MS = 5000;/);

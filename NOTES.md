@@ -2,6 +2,11 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-12-30: the amount box comes up above Save on the session form (branch claude/amount-box-above-save from main at e783f66, pull request, NOT merged; app.json unchanged at 1.0.5 build 7, so raise the build number to 8 or higher before merging; merging starts a build unless the merge commit carries `[eas skip]`). For the next version, not a release of its own.
+  - Why: on the form for a past or saved session, the Left and Right amounts sit low on the page. With the keyboard up, the box being typed in could sit behind the "Save session" bar, so the number could not be seen until the page was scrolled. The number was kept. Seen in the simulator on Dec 27 and listed under "Noticed, not changed" in the entry below.
+  - Now: tapping an amount scrolls the "How much" heading up under the top bar, the same way the note already does when a saved session is edited (src/screens/Session.tsx; src/ui/List.tsx `Nudge` gains an optional `onOpen`, which no other page passes, so the bag, the setup questions and Settings are unchanged).
+  - Checked: npx tsc --noEmit clean; npm test 30 pass (29 before; new: the wiring of the amount boxes to the scroll).
+  - NOT seen on a screen. This is a scroll position, which only the simulator or a phone can judge. Before it goes into a build: log a past session, tap the number next to Left, and both amounts should show above the keyboard and the Save bar; the same on a saved session opened for editing.
 - 2026-12-29: Version 1.0.5 build 7 (from 1.0.4 build 6; branch claude/1.0.5-keyword-release, pull request, NOT merged). Keyword release, no feature or design changes: only app.json (version 1.0.5, ios.buildNumber 7) and this file.
   - Why: the keyword check of Dec 28 showed that no listing holds the words baby, feeding, newborn or nursing, so "baby feeding tracker", "newborn tracker" and "nursing tracker" cannot find the app. The new keyword fields are entered in App Store Connect, not here. The name, the subtitle and the words behind "pumping tracker" are unchanged.
   - This build is to be made on Brian's Mac, not in Expo's cloud. When the pull request is merged after that, the merge commit message must carry `[eas skip]`, or the EAS workflow builds number 7 a second time and the upload fails.
