@@ -2,6 +2,11 @@
 
 Newest first. One entry per commit: date, version/build, what changed and why, and how it was checked.
 
+- 2026-12-29: Version 1.0.5 build 7 (from 1.0.4 build 6; branch claude/1.0.5-keyword-release, pull request, NOT merged). Keyword release, no feature or design changes: only app.json (version 1.0.5, ios.buildNumber 7) and this file.
+  - Why: the keyword check of Dec 28 showed that no listing holds the words baby, feeding, newborn or nursing, so "baby feeding tracker", "newborn tracker" and "nursing tracker" cannot find the app. The new keyword fields are entered in App Store Connect, not here. The name, the subtitle and the words behind "pumping tracker" are unchanged.
+  - This build is to be made on Brian's Mac, not in Expo's cloud. When the pull request is merged after that, the merge commit message must carry `[eas skip]`, or the EAS workflow builds number 7 a second time and the upload fails.
+  - Noticed, not changed: when editing a past session, the amount box can sit behind Save (seen in the Dec 27 test).
+  - Checked: npx tsc --noEmit and npm test pass.
 - 2026-12-27: 1.0.4 build 6 (version 1.0.3 to 1.0.4, ios.buildNumber 5 to 6, on branch claude/typed-amounts, pull request 9, NOT merged). The four fixes below become this version. 1.0.3 (5) is the live version. This build is to be made on Brian's Mac with `eas build --platform ios --local` and Xcode 26.6, the same Xcode Expo's cloud uses, because the month's free cloud builds are used up. It is the first build made that way, so it is also the test of that route. When the branch is merged, the merge commit must carry `[eas skip]` so the cloud does not build the same build number again.
   - Checked: npx tsc --noEmit clean; npm test 29 pass.
 
